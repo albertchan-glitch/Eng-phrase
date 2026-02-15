@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>英语搭配联想家</title>
+    <style>
+        :root { --primary: #ff5bec; --bg: #F5F5F7; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; color: #1d1d1f; display: flex; justify-content: center; }
+
+        .app-container { width: 90%; max-width: 500px; padding-top: 5vh; }
+
+        h1 { text-align: center; font-size: 24px; margin-bottom: 30px; }
+        h1 span { color: var(--primary); }
+
+        /* 搜索框 (图片同款设计) */
+        .search-box { position: relative; margin-bottom: 50px; }
+        #keywordInput { 
+            width: 100%; padding: 18px 25px; border-radius: 40px; border: none; 
+            background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.05); font-size: 17px; outline: none; box-sizing: border-box;
+        }
+        .search-btn { 
+            position: absolute; right: 8px; top: 7px; background: var(--primary); 
+            color: white; border: none; padding: 11px 24px; border-radius: 30px; font-weight: 600; cursor: pointer; 
+        }
+
+        /* 第一页：场景按钮 */
+        .scene-entry { 
+            background: white; padding: 25px; border-radius: 20px; margin-bottom: 20px;
+            display: flex; align-items: center; cursor: pointer; transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+        .scene-entry:active { transform: scale(0.98); background: #f9f9f9; }
+        .scene-entry .icon { font-size: 30px; margin-right: 20px; }
+        .scene-entry .text { font-size: 18px; font-weight: 600; }
+
+        /* 列表页 */
+        .action-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .action-item { 
+            background: white; padding: 18px 25px; border-radius: 15px; 
+            font-size: 16px; font-weight: 500; cursor: pointer; display: flex; justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+
+        /* 结果卡片 */
+        .phrase-card { 
+            background: white; padding: 20px; border-radius: 20px; margin-bottom: 12px; 
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); animation: fadeIn 0.4s ease;
+        }
+        .phrase-card .content { flex: 1; cursor: pointer; }
+        .en-text { font-size: 19px; font-weight: 700; color: #1d1d1f; margin-bottom: 4px; }
+        .zh-text { font-size: 14px; color: #86868b; }
+        .play-icon { font-size: 20px; color: var(--primary); cursor: pointer !important; padding: 10px; user-select: none; }
+
+        .back-btn { color: var(--primary); cursor: pointer; font-size: 14px; margin-bottom: 20px; display: inline-block; font-weight: 600; }
+        .hidden { display: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .error-msg { color: #FF3B30; background: #FFF2F2; padding: 15px; border-radius: 10px; font-size: 14px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>英语<span>搭配</span>联想家</h1>
+
+    <div class="search-box">
+        <input type="text" id="keywordInput" placeholder="输入关键词，中英皆可">
+        <button class="search-btn" onclick="ask(document.getElementById('keywordInput').value)">联想</button>
+    </div>
+
+    <div id="p1">
+        <div class="scene-entry" onclick="showActions('日常生活')">
+            <span class="icon">🏠</span><span class="text">日常生活</span>
+        </div>
+        <div class="scene-entry" onclick="showActions('工作场合')">
+            <span class="icon">💼</span><span class="text">工作场合</span>
+        </div>
+        <div class="scene-entry" onclick="showActions('旅行远足')">
+            <span class="icon">✈️</span><span class="text">旅行远足</span>
+        </div>
+    </div>
+
+    <div id="p2" class="hidden">
+        <div class="back-btn" onclick="go(1)">← 返回场景</div>
+        <div id="action-list" class="action-list"></div>
+    </div>
+
+    <div id="p3" class="hidden">
+        <div class="back-btn" onclick="go(2)">← 返回列表</div>
+        <div id="result-list"></div>
+    </div>
+</div>
+
+<script>
+    var key = 'sk-7d63bfe034c8430eb76bac0f9e00ce5b'; 
+    var audio = null;
+
+    function go(n) {
+        document.getElementById('p1').classList.add('hidden');
+        document.getElementById('p2').classList.add('hidden');
+        document.getElementById('p3').classList.add('hidden');
+        document.getElementById('p' + n).classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function showActions(scene) {
+        var data = {
+            '日常生活': ['起床', '梳头', '穿衣服', '刷牙', '洗脸', '喝咖啡', '做饭', '散步', '洗澡', '睡觉'],
+            '工作场合': ['开会', '出差', '写邮件', '打电话', '汇报', '加班', '面试', '请假', '接待', '辞职'],
+            '旅行远足': ['登机', '坐车', '野餐', '预订', '问路', '购物', '换钱', '退房', '拍照', '赏花']
+        };
+        var list = document.getElementById('action-list');
+        list.innerHTML = '';
+        data[scene].forEach(function(item){
+            var div = document.createElement('div');
+            div.className = 'action-item';
+            div.innerHTML = '<span>' + item + '</span><span style="color:#ccc;">→</span>';
+            div.onclick = function(){ ask(item); };
+            list.appendChild(div);
+        });
+        go(2);
+    }
+
+    function ask(word) {
+        if(!word) return;
+        go(3);
+        var resDiv = document.getElementById('result-list');
+        resDiv.innerHTML = '<p style="text-align:center;padding:40px;color:#999;">AI 正在搜寻地道表达...</p >';
+
+        fetch('https://api.deepseek.com/chat/completions', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
+            body: JSON.stringify({
+                model: "deepseek-chat",
+                messages: [
+                    {role: "system", content: "你是一位英语专家。请针对用户提供的中文动作，给出5个最常用、最地道的英语短语搭配。请严格按JSON格式返回: [{\"en\":\"phrase\",\"zh\":\"翻译\"}]"},
+                    {role: "user", content: word}
+                ]
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            var raw = data.choices[0].message.content.replace(/```json|```/g, '');
+            var items = JSON.parse(raw);
+            resDiv.innerHTML = '';
+            items.forEach(item => {
+                var div = document.createElement('div');
+                div.className = 'phrase-card';
+                div.innerHTML = `
+                    <div class="content" onclick="speak('${item.en.replace(/'/g, "\\'")}')">
+                        <div class="en-text">${item.en}</div>
+                        <div class="zh-text">${item.zh}</div>
+                    </div>
+                    <div class="play-icon" onclick="speak('${item.en.replace(/'/g, "\\'")}')">▶</div>
+                `;
+                resDiv.appendChild(div);
+            });
+        })
+        .catch(e => { 
+            resDiv.innerHTML = '<div class="error-msg">联想失败，请检查网络后重试。</div>'; 
+        });
+    }
+
+    function speak(txt) {
+        if(audio) audio.pause();
+        
+        // 1. 尝试网络语音
+        var voiceUrl = 'https://dict.youdao.com/dictvoice?type=1&audio=' + encodeURIComponent(txt);
+        audio = new Audio(voiceUrl);
+        
+        audio.onerror = function() {
+            localSpeak(txt);
+        };
+
+        audio.play().catch(function() {
+            localSpeak(txt);
+        });
+    }
+
+    function localSpeak(txt) {
+        window.speechSynthesis.cancel();
+        var msg = new SpeechSynthesisUtterance(txt);
+        msg.lang = 'en-US';
+        window.speechSynthesis.speak(msg);
+    }
+</script>
+
+</body>
+</html>
